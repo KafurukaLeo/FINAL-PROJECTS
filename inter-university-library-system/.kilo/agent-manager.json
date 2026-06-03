@@ -1,0 +1,24 @@
+{
+  "worktrees": {
+    "wt-1779180996451-1": {
+      "branch": "cubic-mayonnaise",
+      "path": "d:\\FINAL PROJECTS(SYSTEM)\\inter-university-library-system\\.kilo\\worktrees\\cubic-mayonnaise",
+      "parentBranch": "main",
+      "createdAt": "2026-05-19T08:56:36.451Z"
+    }
+  },
+  "sessions": {
+    "ses_1c08c768effe0LLNvnQt3s4TCs": {
+      "worktreeId": "wt-1779180996451-1",
+      "createdAt": "2026-05-19T08:56:37.554Z"
+    }
+  },
+  "tabOrder": {
+    "local": [
+      "pending:1"
+    ]
+  },
+  "worktreeOrder": [
+    "wt-1779180996451-1"
+  ]
+}

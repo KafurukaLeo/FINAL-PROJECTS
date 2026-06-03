@@ -1,0 +1,23 @@
+# dependencies
+node_modules/
+
+# sensitive files
+.env
+.env.*
+.env.local
+.env.development
+.env.production
+.env.test
+*.pem
+*.key
+*.cert
+*.p12
+*.pfx
+secrets.json
+
+# uploads (user files)
+uploads/
+
+# debug
+npm-debug.log*
+yarn-debug.log*
