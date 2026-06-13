@@ -1,7 +1,6 @@
 CREATE TABLE Universities (
     id INT PRIMARY KEY AUTO_INCREMENT,
     name VARCHAR(255) NOT NULL UNIQUE,
-    registrationCode VARCHAR(50) NOT NULL UNIQUE,
     logo TEXT,
     primarycolor VARCHAR(20),
     location VARCHAR(255) NOT NULL DEFAULT 'Kigali',
@@ -20,7 +19,7 @@ CREATE TABLE Users (
     isActive BOOLEAN DEFAULT TRUE,
     createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
     reset_token VARCHAR(255),
-    reset_token_expiry BIGINT;
+    reset_token_expiry BIGINT,
     FOREIGN KEY (universityId) REFERENCES Universities(id)
 );
 

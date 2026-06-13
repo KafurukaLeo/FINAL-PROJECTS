@@ -27,8 +27,9 @@ export async function POST(request: NextRequest) {
           role: role || "student",
         },
       })
-    } catch {
-      return NextResponse.json({ message: "Registration successful", user: { id: email, email, name, role: role || "student" } })
+    } catch (error) {
+      console.error("Registration error:", error)
+      throw error
     }
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : "Registration failed"

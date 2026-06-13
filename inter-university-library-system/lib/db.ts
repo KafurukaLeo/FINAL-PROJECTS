@@ -13,7 +13,6 @@ export interface User {
 export interface University {
   id: string
   name: string
-  registrationCode: string
   logo: string
   primaryColor: string
   location?: string

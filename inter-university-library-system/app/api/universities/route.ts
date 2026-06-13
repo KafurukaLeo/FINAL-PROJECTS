@@ -15,12 +15,16 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const authHeader = request.headers.get("authorization")
   const res = await fetch(`${BACKEND}/universities`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { 
+      "Content-Type": "application/json",
+      ...(authHeader ? { authorization: authHeader } : {}),
+    },
     body: await request.text(),
   })
   const data = await res.text()
-  return new NextResponse(data, { status: res.status, headers: { "Content-Type": res.headers.get("content-type") || "application/json" } })
+  return new NextResponse(data, { status: res.status, headers: { "Content-Type": "application/json" } })
 }
 

@@ -17,7 +17,7 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: 100 * 1024 * 1024 }, // 100MB limit
+  limits: { fileSize: 100 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
     const allowedMimeTypes = ["application/pdf"]
     if (allowedMimeTypes.includes(file.mimetype)) {
@@ -28,18 +28,21 @@ const upload = multer({
   },
 })
 
-const pdfUpload = (req, res, next) => {
+// Only apply multer if the request is multipart/form-data
+const optionalUpload = (req, res, next) => {
   const contentType = req.headers["content-type"] || ""
-  if (contentType.startsWith("multipart/form-data")) {
-    return upload.single("pdfFile")(req, res, next)
+  console.log("optionalUpload - Content-Type:", contentType)
+  if (contentType.includes("multipart/form-data")) {
+    upload.single("pdfFile")(req, res, next)
+  } else {
+    next()
   }
-  next()
 }
 
-router.post("/", pdfUpload, CreateBooks)
+router.post("/", optionalUpload, CreateBooks)
 router.get("/", GetBooks)
 router.get("/:id", GetBooksById)
-router.put("/:id", pdfUpload, UpdateBooks)
+router.put("/:id", optionalUpload, UpdateBooks)
 router.delete("/:id", DeleteBooks);
 
 export default router;

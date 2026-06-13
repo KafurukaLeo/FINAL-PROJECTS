@@ -38,7 +38,6 @@ export function UniversityManagement() {
   const [isDeleting, setIsDeleting] = useState(false)
   const [formData, setFormData] = useState({
     name: "",
-    registrationCode: "",
     logo: "",
     primaryColor: "#3b82f6",
     location: "Kigali",
@@ -61,6 +60,8 @@ export function UniversityManagement() {
     setUniversities(data)
   }
 
+  const [confirmName, setConfirmName] = useState("")
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError("")
@@ -70,41 +71,44 @@ export function UniversityManagement() {
       return
     }
 
-    if (!formData.registrationCode || !formData.registrationCode.trim()) {
-      setError("Registration code is required (numeric code like 00112)")
-      return
-    }
-
     if (!formData.location || formData.location.trim().toLowerCase() !== "kigali") {
       setError("Registration restricted: Only universities located in Kigali City are allowed to register in the system.")
       return
     }
 
-    const endpointBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"
     const method = editingUniversity ? "PUT" : "POST"
-    const targetUrl = editingUniversity ? `${endpointBase}/universities/${editingUniversity.id}` : `${endpointBase}/universities`
 
     try {
-      const response = await fetch(targetUrl, {
+      const token = localStorage.getItem("token")
+      const response = await fetch(editingUniversity ? `/api/universities/${editingUniversity.id}` : "/api/universities", {
         method,
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           name: formData.name,
-          registrationCode: formData.registrationCode,
           logo: formData.logo,
           primarycolor: formData.primaryColor,
           location: formData.location.trim(),
         }),
       })
 
+      const text = await response.text()
+      let data
+      try {
+        data = JSON.parse(text)
+      } catch {
+        throw new Error("Failed to parse server response")
+      }
+
       if (!response.ok) {
-        const data = await response.json()
         throw new Error(data.message || "Failed to save university")
       }
 
       setIsOpen(false)
       setEditingUniversity(null)
-      setFormData({ name: "", registrationCode: "", logo: "", primaryColor: "#3b82f6", location: "Kigali" })
+      setFormData({ name: "", logo: "", primaryColor: "#3b82f6", location: "Kigali" })
       fetchUniversities()
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred")
@@ -115,7 +119,6 @@ export function UniversityManagement() {
     setEditingUniversity(university)
     setFormData({
       name: university.name || "",
-      registrationCode: university.registrationCode || "",
       logo: university.logo || "",
       primaryColor: university.primaryColor || "#3b82f6",
       location: university.location || "Kigali",
@@ -124,30 +127,41 @@ export function UniversityManagement() {
     setIsOpen(true)
   }
 
-  const handleDelete = async (university: University) => {
+  const handleDelete = (university: University) => {
     setDeletingUniversity(university)
+    setConfirmName("")
   }
 
   const confirmDelete = async () => {
     if (!deletingUniversity) return
 
+    if (confirmName.trim() !== deletingUniversity.name.trim()) {
+      setError("Please type the university name to confirm deletion")
+      return
+    }
+
     setIsDeleting(true)
     setError("")
 
     try {
-      const endpointBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"
-      const token = user?.token || localStorage.getItem("token")
-
-      const response = await fetch(`${endpointBase}/universities/${deletingUniversity.id}`, {
+      const token = localStorage.getItem("token")
+      const response = await fetch(`/api/universities/${deletingUniversity.id}`, {
         method: "DELETE",
-        headers: {
+        headers: { 
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`,
+          ...(token && { Authorization: `Bearer ${token}` }),
         },
       })
 
+      const text = await response.text()
+      let data
+      try {
+        data = JSON.parse(text)
+      } catch {
+        throw new Error(`Delete failed: ${text.substring(0, 100)}`)
+      }
+
       if (!response.ok) {
-        const data = await response.json()
         throw new Error(data.message || "Failed to delete university")
       }
 
@@ -175,7 +189,7 @@ export function UniversityManagement() {
             setError("")
             if (!open) {
               setEditingUniversity(null)
-              setFormData({ name: "", registrationCode: "", logo: "", primaryColor: "#3b82f6", location: "Kigali" })
+              setFormData({ name: "", logo: "", primaryColor: "#3b82f6", location: "Kigali" })
             }
           }}
         >
@@ -206,21 +220,6 @@ export function UniversityManagement() {
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   required
                 />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="code">Registration Code (Numeric - e.g. 00112)</Label>
-                <Input
-                  id="code"
-                  type="text"
-                  placeholder="00112"
-                  value={formData.registrationCode}
-                  onChange={(e) => setFormData({ ...formData, registrationCode: e.target.value })}
-                  maxLength="10"
-                  required
-                />
-                <p className="text-xs text-muted-foreground">
-                  Unique identifier for this Kigali university. Students will use this code to verify university.
-                </p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="logo">Logo URL</Label>
@@ -342,19 +341,33 @@ export function UniversityManagement() {
               Are you sure you want to delete <strong>{deletingUniversity?.name}</strong>? This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <div className="space-y-2 my-4">
+            <Label>Type "{deletingUniversity?.name}" to confirm:</Label>
+            <Input
+              value={confirmName}
+              onChange={(e) => setConfirmName(e.target.value)}
+              placeholder="Enter university name"
+              disabled={isDeleting}
+            />
+          </div>
           {error && (
             <div className="bg-destructive/10 text-destructive text-sm p-3 rounded-md border border-destructive/20">
               {error}
             </div>
           )}
           <div className="flex gap-2 justify-end">
-            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={confirmDelete}
-              disabled={isDeleting}
-              className="bg-destructive hover:bg-destructive/90"
-            >
-              {isDeleting ? "Deleting..." : "Delete"}
+            <AlertDialogCancel asChild>
+              <Button variant="outline" disabled={isDeleting} type="button">Cancel</Button>
+            </AlertDialogCancel>
+            <AlertDialogAction asChild>
+              <Button
+                type="button"
+                onClick={confirmDelete}
+                disabled={isDeleting || confirmName.trim() !== deletingUniversity?.name.trim()}
+                className="bg-destructive hover:bg-destructive/90"
+              >
+                {isDeleting ? "Deleting..." : "Delete"}
+              </Button>
             </AlertDialogAction>
           </div>
         </AlertDialogContent>

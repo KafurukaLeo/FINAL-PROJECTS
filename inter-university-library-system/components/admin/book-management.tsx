@@ -51,9 +51,14 @@ export function BookManagement() {
   }, [])
 
   const fetchBooks = async () => {
-    const response = await fetch("/api/books")
-    const data = await response.json()
-    setBooks(data)
+    try {
+      const response = await fetch("/api/books")
+      const data = await response.json()
+      setBooks(data)
+    } catch (error) {
+      console.error("Failed to fetch books:", error)
+      setBooks([])
+    }
   }
 
   const fetchUniversities = async () => {
@@ -62,51 +67,82 @@ export function BookManagement() {
     setUniversities(data)
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
+const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setErrorMessage("")
 
-    setErrorMessage("") // reset error
-
-    const apiUrl = `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"}/books`
     const method = editingBook ? "PUT" : "POST"
-    const targetUrl = editingBook ? `${apiUrl}/${editingBook.id}` : apiUrl
+    const targetUrl = editingBook ? `/api/books/${editingBook.id}` : "/api/books"
 
-    const payload = new FormData()
-    payload.append("title", formData.title)
-    payload.append("author", formData.author)
-    payload.append("isbn", formData.isbn)
-    payload.append("summary", formData.summary)
-    payload.append("coverImage", formData.coverImage)
-    payload.append("universityId", String(formData.universityId))
-    payload.append("uploadedBy", String(user?.id ?? ""))
+    // Validate required fields before sending
+    if (!formData.title.trim() || !formData.author.trim() || !formData.isbn.trim()) {
+      setErrorMessage("Title, author, and ISBN are required")
+      return
+    }
 
-    if (pdfFile) {
-      payload.append("pdfFile", pdfFile)
-    } else if (formData.pdfUrl) {
-      payload.append("pdfUrl", formData.pdfUrl)
+    if (!formData.universityId) {
+      setErrorMessage("Please select a university")
+      return
     }
 
     try {
-      const res = await fetch(targetUrl, {
-        method,
-        body: payload,
-      })
+      const token = localStorage.getItem("token")
+      
+      let res
+      if (pdfFile) {
+        const payload = new FormData()
+        payload.append("title", formData.title)
+        payload.append("author", formData.author)
+        payload.append("isbn", formData.isbn)
+        payload.append("summary", formData.summary)
+        payload.append("coverImage", formData.coverImage)
+        payload.append("universityId", String(formData.universityId))
+        payload.append("uploadedBy", String(user?.id ?? ""))
+        payload.append("pdfFile", pdfFile)
 
-      const data = await res.json()
+        res = await fetch(targetUrl, {
+          method,
+          headers: {
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: payload,
+        })
+      } else {
+        res = await fetch(targetUrl, {
+          method,
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({
+            title: formData.title,
+            author: formData.author,
+            isbn: formData.isbn,
+            summary: formData.summary,
+            coverImage: formData.coverImage,
+            universityId: formData.universityId,
+            uploadedBy: user?.id,
+            pdfUrl: formData.pdfUrl,
+          }),
+        })
+      }
 
-      // ❌ DUPLICATE ERROR
-      if (res.status === 409) {
-        setErrorMessage(data.message || "Book already exists")
+      const text = await res.text()
+      let data
+      try {
+        data = JSON.parse(text)
+      } catch {
+        setErrorMessage(`Invalid response: ${text.substring(0, 100)}`)
         return
       }
 
-      // ❌ OTHER ERRORS
       if (!res.ok) {
-        setErrorMessage(data.message || "Something went wrong")
+        console.error("API Error:", res.status, data)
+        setErrorMessage(data.message || `Failed to save book (status: ${res.status})`)
         return
       }
 
-      // ✅ SUCCESS
+      // Success
       setIsOpen(false)
       setEditingBook(null)
       setFormData({
@@ -120,10 +156,9 @@ export function BookManagement() {
       })
       setPdfFile(null)
       fetchBooks()
-
     } catch (error) {
       console.error(error)
-      setErrorMessage("Server error")
+      setErrorMessage("An error occurred while saving the book")
     }
   }
   const handleEdit = (book: Book) => {
@@ -146,10 +181,12 @@ export function BookManagement() {
     if (!confirmDelete) return
 
     try {
+      const token = localStorage.getItem("token")
       await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"}/books/${id}`,
+        `/api/books/${id}`,
         {
           method: "DELETE",
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
         }
       )
 
@@ -253,7 +290,6 @@ export function BookManagement() {
                   value={formData.summary}
                   onChange={(e) => setFormData({ ...formData, summary: e.target.value })}
                   rows={4}
-                  required
                 />
               </div>
               <div className="space-y-2">
@@ -264,7 +300,6 @@ export function BookManagement() {
                   placeholder="https://example.com/cover.jpg or data:image/jpeg;base64,..."
                   value={formData.coverImage}
                   onChange={(e) => setFormData({ ...formData, coverImage: e.target.value })}
-                  required
                 />
               </div>
               <div className="space-y-2">

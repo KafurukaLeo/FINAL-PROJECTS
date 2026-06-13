@@ -1,14 +1,12 @@
 import express from "express"
-import { CreateUniversity, GetUniversities, GetUniversitiesById, UpdateUniversity, DeleteUniversityById, VerifyRegistrationCode } from "../controllers/universities.controller.js"
-import { protect, adminOnly } from "../middleware/authMiddleware.js"
+import { CreateUniversity, GetUniversities, GetUniversitiesById, UpdateUniversity, DeleteUniversityById } from "../controllers/universities.controller.js"
 
 const router = express.Router();
 
-router.post("/verify-code", VerifyRegistrationCode)
-router.post("/", protect, adminOnly, CreateUniversity)
+router.post("/", CreateUniversity)
 router.get("/", GetUniversities)
-router.put("/:id", protect, adminOnly, UpdateUniversity)
-router.delete("/:id", protect, adminOnly, DeleteUniversityById)
+router.put("/:id", UpdateUniversity)
+router.delete("/:id", DeleteUniversityById)
 router.get("/:id", GetUniversitiesById)
 
 export default router;

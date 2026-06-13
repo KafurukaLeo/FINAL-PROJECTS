@@ -3,6 +3,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
+import multer from 'multer';
 
 import universitiesroutes from './routes/universities.routes.js'
 import booksroutes from './routes/books.routes.js'
@@ -15,8 +16,9 @@ import rolesroutes from "./routes/roles.routes.js"
 import userroutes from "./routes/user.routes.js"
 
 const app = express();
-app.use(cors({ origin: ['http://localhost:3000', 'http://127.0.0.1:3000'] }));
+app.use(cors({ origin: ['http://localhost:3000', 'http://localhost:3001', 'http://127.0.0.1:3000', 'http://127.0.0.1:3001'] }));
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 dotenv.config();
 
 const uploadsDir = path.join(process.cwd(), 'uploads');

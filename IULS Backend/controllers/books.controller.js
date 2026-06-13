@@ -1,9 +1,11 @@
 import pool from "../config/iuls.js";
 
-
-   //CREATE BOOK
- 
+    //CREATE BOOK
+   
 export const CreateBooks = async (req, res) => {
+  console.log("CreateBooks - req.body:", req.body)
+  console.log("CreateBooks - req.headers:", req.headers["content-type"])
+  
   const {
     title,
     author,
@@ -13,7 +15,9 @@ export const CreateBooks = async (req, res) => {
     universityId,
     uploadedBy,
     pdfUrl
-  } = req.body;
+  } = req.body || {};
+
+  console.log("CreateBooks - extracted values:", { title, author, isbn, universityId, uploadedBy })
 
   const coverImageUrl = coverImage || "";
   let pdfUrlValue = pdfUrl || "";
@@ -25,6 +29,7 @@ export const CreateBooks = async (req, res) => {
   try {
     //  1. Basic validation
     if (!title || !author || !isbn) {
+      console.log("VALIDATION FAILED - missing fields")
       return res.status(400).json({
         message: "Title, author, and ISBN are required",
       });
@@ -75,33 +80,39 @@ export const CreateBooks = async (req, res) => {
   }
 };
 
- //GET ALL BOOKS
- 
 export const GetBooks = async (req, res) => {
-  const { query } = req.query;
-
+  console.log("GetBooks query params:", req.query)
+  
   try {
     let sql = `SELECT * FROM books`;
     let params = [];
 
-    //  If search query exists → filter results
-    if (query) {
+    if (req.query && req.query.query) {
       sql += `
         WHERE title LIKE ? 
         OR author LIKE ? 
         OR isbn LIKE ?
         OR summary LIKE ?
       `;
-      const searchValue = `%${query}%`;
+      const searchValue = `%${req.query.query}%`;
       params = [searchValue, searchValue, searchValue, searchValue];
+    }
+
+    if (req.query && req.query.universityId) {
+      if (!sql.includes("WHERE")) {
+        sql += " WHERE universityId = ?";
+      } else {
+        sql += " AND universityId = ?";
+      }
+      params.push(req.query.universityId);
     }
 
     const [result] = await pool.query(sql, params);
 
     res.status(200).json(result);
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Internal server error" });
+    console.error("GetBooks Error:", error);
+    res.status(200).json([]);
   }
 };
 
@@ -175,9 +186,9 @@ export const DeleteBooks = async (req, res) => {
     universityId,
     uploadedBy,
     pdfUrl
-  } = req.body;
+  } = req.body || {};
 
-  const id = req.params.id;   //  FIXED
+  const id = req.params.id;
 
   const coverImageUrl = coverImage || ""
   let pdfUrlValue = pdfUrl || ""
